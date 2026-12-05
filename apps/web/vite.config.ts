@@ -5,9 +5,16 @@ import { VitePWA } from "vite-plugin-pwa";
 
 // https://vitejs.dev/config/
 export default defineConfig(() => ({
+  envDir: path.resolve(__dirname, "../.."),
   server: {
     host: "::",
     port: 8080,
+    proxy: {
+      "/api": {
+        target: "http://127.0.0.1:8787",
+        changeOrigin: false,
+      },
+    },
   },
   plugins: [
     react(),
@@ -62,7 +69,6 @@ export default defineConfig(() => ({
       output: {
         manualChunks: (id) => {
           if (id.includes("node_modules")) {
-            if (id.includes("firebase")) return "firebase";
             if (id.includes("maplibre-gl") || id.includes("react-map-gl")) return "maps";
             if (id.includes("jspdf") || id.includes("html2canvas")) return "pdf";
           }

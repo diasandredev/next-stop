@@ -28,7 +28,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Trip, Dashboard } from '@/types/kanban';
-import { User as UserType } from 'firebase/auth';
+import { AppUser as UserType } from '@/types/auth';
 
 import { Logo } from '@/components/Logo';
 

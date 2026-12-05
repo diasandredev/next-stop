@@ -1,0 +1,12 @@
+# Local development secrets for Cloudflare Worker (copy to .dev.vars)
+# In production, set these via `wrangler secret put <NAME>`
+
+# Required by Better Auth (generate with: openssl rand -hex 32)
+BETTER_AUTH_SECRET=change-me-to-a-random-32-char-secret-in-prod
+
+# Public base URL used by Better Auth (defaults to request origin if omitted)
+BETTER_AUTH_URL=http://localhost:8080
+
+# Optional: Google OAuth (leave empty to hide Google login button)
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=

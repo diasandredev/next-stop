@@ -4,9 +4,8 @@ import { Group } from '@/types/group';
 import { Expense } from '@/types/finance';
 import { useAuth } from '../../contexts/AuthContext';
 import { useRealtimeSync } from './useRealtimeSync';
-import { db, dbPromise } from '@/utils/db';
-import { db as firestoreDb } from '@/lib/firebase';
-import { doc, setDoc } from 'firebase/firestore';
+import { db } from '@/utils/db';
+import { api } from '@/lib/api';
 
 export const useKanbanData = () => {
     const { user } = useAuth();
@@ -18,6 +17,7 @@ export const useKanbanData = () => {
         groups: syncGroups,
         cards: syncCards,
         expenses: syncExpenses,
+        accountSettings: syncAccountSettings,
         isLoading: isSyncLoading,
         saveTrip,
         deleteTrip,
@@ -121,6 +121,9 @@ export const useKanbanData = () => {
             setCards(syncCards);
             setExpenses(syncExpenses);
             setReminders(syncReminders);
+            if (syncAccountSettings) {
+                setAccountSettings(syncAccountSettings);
+            }
 
             // Persist to IndexedDB for offline support
             const persistToLocal = async () => {
@@ -145,25 +148,20 @@ export const useKanbanData = () => {
 
             persistToLocal();
         }
-    }, [syncTrips, syncDashboards, syncGroups, syncCards, syncExpenses, syncReminders, isSyncLoading, user]);
+    }, [syncTrips, syncDashboards, syncGroups, syncCards, syncExpenses, syncReminders, syncAccountSettings, isSyncLoading, user]);
 
-    // Persistence Effects for AccountSettings (Local DB + Firestore)
+    // Persistence Effects for AccountSettings (Local DB + Cloudflare D1 API)
 
     useEffect(() => {
         if (accountSettings && !isLoading) {
             // 1. Local Persistence
             db.saveAccountSettings(accountSettings);
 
-            // 2. Cloud Persistence (Replaces legacy SyncContext)
+            // 2. Cloud Persistence
             if (user?.uid) {
-                const saveToFirestore = async () => {
-                    try {
-                        await setDoc(doc(firestoreDb, `users/${user.uid}/accountSettings`, 'settings'), accountSettings, { merge: true });
-                    } catch (err) {
-                        console.error("Failed to sync settings to Firestore", err);
-                    }
-                };
-                saveToFirestore();
+                api.saveAccountSettings(accountSettings).catch((err) => {
+                    console.error("Failed to sync settings to server", err);
+                });
             }
         }
     }, [accountSettings, isLoading, user?.uid]);
