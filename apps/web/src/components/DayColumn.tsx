@@ -4,14 +4,16 @@ import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { KanbanCard } from './KanbanCard';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { Plus, Map, MapPinned, Split } from 'lucide-react';
+import { Plus, Map, MapPinned, Split, ClockArrowUp } from 'lucide-react';
 import { useKanban } from '@/contexts/KanbanContext';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Input } from './ui/input';
 import { EmojiPicker } from './EmojiPicker';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
 import { createGoogleMapsRouteUrl } from '@/utils/googleMapsUtils';
 import { CustomRouteDialog } from './CustomRouteDialog';
+import { getCurrencySymbol } from '@/utils/currency';
+import { toast } from 'sonner';
 
 export interface DayColumnProps {
     dashboardId: string;
@@ -34,16 +36,14 @@ export interface DayColumnProps {
 export const DayColumn = ({
     dashboardId,
     date,
-    dayIndex,
     cards,
     isCurrentDay,
-    minSlots,
     isWeekend = false,
-    dashboardColor = '#3b82f6',
+    dashboardColor = 'hsl(var(--primary))',
     searchQuery = '',
     accommodation
 }: DayColumnProps) => {
-    const dateStr = date.toISOString().split('T')[0];
+    const dateStr = format(date, 'yyyy-MM-dd');
     const { setNodeRef, isOver } = useDroppable({
         id: `day-${dashboardId}-${dateStr}`,
         data: {
@@ -53,7 +53,7 @@ export const DayColumn = ({
         }
     });
 
-    const { addCard } = useKanban();
+    const { addCard, updateCard } = useKanban();
     const [isAdding, setIsAdding] = useState(false);
     const [newCardTitle, setNewCardTitle] = useState('');
     const [newCardIcon, setNewCardIcon] = useState<string | undefined>();
@@ -107,7 +107,6 @@ export const DayColumn = ({
         });
     };
 
-    // Filter cards based on search query
     const filteredCards = searchQuery
         ? cards.filter(card => {
             const q = searchQuery.toLowerCase();
@@ -121,69 +120,114 @@ export const DayColumn = ({
         : cards;
 
     const rootCards = filteredCards.filter(c => !c.parentId);
-    const sortedRootCards = rootCards.sort((a, b) => (a.order || 0) - (b.order || 0));
+    const sortedRootCards = [...rootCards].sort((a, b) => (a.order || 0) - (b.order || 0));
 
-    // We need all cards for passing children to parents
     const allCards = cards;
 
-    // Header Color Logic
-    const borderClass = isCurrentDay ? 'border-primary shadow-[0_0_15px_-3px_rgba(59,130,246,0.5)]' : 'border-border';
+    // Daily summary: stop count & total cost per currency
+    const dayCosts = useMemo(() => {
+        return cards.reduce((acc, c) => {
+            if (!c.parentId && c.cost) {
+                const cur = c.currency || 'USD';
+                acc[cur] = (acc[cur] || 0) + c.cost;
+            }
+            return acc;
+        }, {} as Record<string, number>);
+    }, [cards]);
+
+    const timedCardsCount = useMemo(
+        () => cards.filter(c => !c.parentId && Boolean(c.time)).length,
+        [cards]
+    );
+
+    const handleSortByTime = () => {
+        const roots = cards.filter(c => !c.parentId);
+        const sorted = [...roots].sort((a, b) => {
+            if (a.time && b.time) return a.time.localeCompare(b.time);
+            if (a.time) return -1;
+            if (b.time) return 1;
+            return (a.order ?? 0) - (b.order ?? 0);
+        });
+        sorted.forEach((c, idx) => {
+            if (c.order !== idx) {
+                updateCard(c.id, { order: idx });
+            }
+        });
+        toast.success('Sorted day by time');
+    };
+
+    const borderClass = isCurrentDay
+        ? 'border-primary/70 ring-1 ring-primary/30 shadow-[0_0_24px_-8px_hsl(var(--primary)/0.45)]'
+        : 'border-border';
+
     const bgClass = isCurrentDay
-        ? 'bg-primary/5'
-        : (isWeekend ? 'bg-muted/50 dark:bg-black/20' : 'bg-card/30 dark:bg-[#09090b]/20');
+        ? 'bg-primary/[0.04]'
+        : (isWeekend ? 'bg-muted/40 dark:bg-black/20' : 'bg-card/40 dark:bg-[#09090b]/25');
+
+    const costEntries = Object.entries(dayCosts);
 
     return (
         <div
             ref={setNodeRef}
             className={cn(
-                "h-full flex flex-col rounded-2xl transition-all duration-300 group/column relative",
+                "h-full flex flex-col rounded-2xl transition-all duration-200 group/column relative overflow-hidden",
                 borderClass,
                 "border backdrop-blur-sm",
-                bgClass
+                bgClass,
+                isOver && "ring-2 ring-primary/60 bg-primary/[0.06]"
             )}
-            style={isOver ? {
-                boxShadow: `0 0 0 2px ${dashboardColor}`,
-                backgroundColor: 'rgba(255,255,255,0.02)'
-            } : undefined}
         >
-            {/* "Passport" Header */}
+            {/* Column Header */}
             <div
                 className={cn(
-                    "relative p-3 border-b border-border flex flex-col gap-1 transition-colors",
-                    isCurrentDay && "bg-primary text-primary-foreground"
+                    "relative p-3 border-b border-border/80 flex flex-col gap-1.5 transition-colors",
+                    isCurrentDay && "bg-primary/10 border-primary/25"
                 )}
             >
-                {/* Day Number Watermark - Removed */}
-
-                <div className="flex items-center justify-between relative z-10">
-                    <div className="flex flex-col">
-                        <span className={cn(
-                            "text-xs font-mono uppercase tracking-widest opacity-70",
-                            isCurrentDay ? "text-primary-foreground" : "text-muted-foreground"
-                        )}>
-                            {format(date, 'EEEE')}
-                        </span>
-                        <span className={cn(
-                            "text-2xl font-display font-bold tracking-tight",
-                            isCurrentDay ? "text-primary-foreground" : "text-foreground"
-                        )}>
+                <div className="flex items-center justify-between relative z-10 gap-2">
+                    <div className="flex flex-col min-w-0">
+                        <div className="flex items-center gap-1.5">
+                            <span className={cn(
+                                "text-[11px] font-mono uppercase tracking-widest",
+                                isCurrentDay ? "text-primary font-semibold" : "text-muted-foreground"
+                            )}>
+                                {format(date, 'EEEE')}
+                            </span>
+                            {isCurrentDay && (
+                                <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground leading-none">
+                                    Today
+                                </span>
+                            )}
+                        </div>
+                        <span className="text-2xl font-display font-bold tracking-tight text-foreground">
                             {format(date, 'MMM d')}
                         </span>
                     </div>
 
-                    <div className="flex items-center gap-1 md:gap-1">
+                    <div className="flex items-center gap-1 shrink-0">
+                        {timedCardsCount >= 2 && (
+                            <TooltipProvider delayDuration={0}>
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <button
+                                            onClick={handleSortByTime}
+                                            className="w-8 h-8 md:w-7 md:h-7 flex items-center justify-center rounded-lg transition-all touch-manipulation bg-muted/80 hover:bg-muted text-muted-foreground hover:text-foreground"
+                                        >
+                                            <ClockArrowUp className="w-4 h-4" />
+                                        </button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>Sort by time</TooltipContent>
+                                </Tooltip>
+                            </TooltipProvider>
+                        )}
+
                         <TooltipProvider delayDuration={0}>
                             <Tooltip>
                                 <TooltipTrigger asChild>
                                     <button
                                         onClick={handleCreateRoute}
                                         disabled={!cards.some(c => !c.parentId && c.location)}
-                                        className={cn(
-                                            "w-8 h-8 md:w-7 md:h-7 flex items-center justify-center rounded-lg transition-all disabled:opacity-30 touch-manipulation",
-                                            isCurrentDay
-                                                ? "bg-white/20 hover:bg-white/30 text-white"
-                                                : "bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground"
-                                        )}
+                                        className="w-8 h-8 md:w-7 md:h-7 flex items-center justify-center rounded-lg transition-all disabled:opacity-30 touch-manipulation bg-muted/80 hover:bg-muted text-muted-foreground hover:text-foreground"
                                     >
                                         <Map className="w-4 h-4" />
                                     </button>
@@ -198,17 +242,12 @@ export const DayColumn = ({
                                     <button
                                         onClick={() => setShowCustomRouteDialog(true)}
                                         disabled={!cards.some(c => !c.parentId && c.location) && !accommodation}
-                                        className={cn(
-                                            "w-8 h-8 md:w-7 md:h-7 flex items-center justify-center rounded-lg transition-all disabled:opacity-30 touch-manipulation",
-                                            isCurrentDay
-                                                ? "bg-white/20 hover:bg-white/30 text-white"
-                                                : "bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground"
-                                        )}
+                                        className="w-8 h-8 md:w-7 md:h-7 flex items-center justify-center rounded-lg transition-all disabled:opacity-30 touch-manipulation bg-muted/80 hover:bg-muted text-muted-foreground hover:text-foreground"
                                     >
                                         <MapPinned className="w-4 h-4" />
                                     </button>
                                 </TooltipTrigger>
-                                <TooltipContent>Create Custom Route in Google Maps</TooltipContent>
+                                <TooltipContent>Create Custom Route</TooltipContent>
                             </Tooltip>
                         </TooltipProvider>
 
@@ -217,12 +256,7 @@ export const DayColumn = ({
                                 <TooltipTrigger asChild>
                                     <button
                                         onClick={handleAddOptionsGroup}
-                                        className={cn(
-                                            "w-8 h-8 md:w-7 md:h-7 flex items-center justify-center rounded-lg transition-all touch-manipulation",
-                                            isCurrentDay
-                                                ? "bg-white/20 hover:bg-white/30 text-white"
-                                                : "bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground"
-                                        )}
+                                        className="w-8 h-8 md:w-7 md:h-7 flex items-center justify-center rounded-lg transition-all touch-manipulation bg-muted/80 hover:bg-muted text-muted-foreground hover:text-foreground"
                                     >
                                         <Split className="w-4 h-4" />
                                     </button>
@@ -231,37 +265,55 @@ export const DayColumn = ({
                             </Tooltip>
                         </TooltipProvider>
 
-                        <button
-                            onClick={() => setIsAdding(true)}
-                            className={cn(
-                                "w-8 h-8 md:w-7 md:h-7 flex items-center justify-center rounded-lg transition-all touch-manipulation",
-                                isCurrentDay
-                                    ? "bg-white/20 hover:bg-white/30 text-white"
-                                    : "bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground"
-                            )}
-                        >
-                            <Plus className="w-4 h-4" />
-                        </button>
+                        <TooltipProvider delayDuration={0}>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <button
+                                        onClick={() => setIsAdding(true)}
+                                        className="w-8 h-8 md:w-7 md:h-7 flex items-center justify-center rounded-lg transition-all touch-manipulation bg-primary/15 hover:bg-primary/25 text-primary"
+                                    >
+                                        <Plus className="w-4 h-4" />
+                                    </button>
+                                </TooltipTrigger>
+                                <TooltipContent>Add activity</TooltipContent>
+                            </Tooltip>
+                        </TooltipProvider>
                     </div>
                 </div>
 
-                {/* Visual Accent Bar */}
-                {!isCurrentDay && (
-                    <div
-                        className="absolute bottom-0 left-0 w-full h-[2px] opacity-0 group-hover/column:opacity-100 transition-opacity duration-500"
-                        style={{ background: `linear-gradient(90deg, transparent, ${dashboardColor}, transparent)` }}
-                    />
+                {/* Daily Summary Strip */}
+                {(sortedRootCards.length > 0 || costEntries.length > 0) && (
+                    <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-0.5">
+                        <span>
+                            {sortedRootCards.length} {sortedRootCards.length === 1 ? 'stop' : 'stops'}
+                        </span>
+                        {costEntries.length > 0 && (
+                            <span className="font-mono text-foreground/80">
+                                {costEntries
+                                    .map(([cur, total]) => `${getCurrencySymbol(cur)}${total.toFixed(0)}`)
+                                    .join(' + ')}
+                            </span>
+                        )}
+                    </div>
                 )}
+
+                {/* Visual Accent Bar */}
+                <div
+                    className={cn(
+                        "absolute bottom-0 left-0 w-full h-[2px] transition-opacity duration-300",
+                        isCurrentDay ? "opacity-100 bg-primary" : "opacity-0 group-hover/column:opacity-100"
+                    )}
+                    style={!isCurrentDay ? { background: `linear-gradient(90deg, transparent, ${dashboardColor}, transparent)` } : undefined}
+                />
             </div>
 
             {/* Content Area - Scrollable */}
-            <div className="flex-1 overflow-y-auto overflow-x-hidden p-2 custom-scrollbar space-y-2">
+            <div className="flex-1 overflow-y-auto overflow-x-hidden p-2 custom-scrollbar">
                 <SortableContext
                     items={sortedRootCards.map(c => c.id)}
                     strategy={verticalListSortingStrategy}
                 >
                     {sortedRootCards.map((card) => {
-                        // Pass children if any (for Options type)
                         const children = card.type === 'options'
                             ? allCards.filter(c => c.parentId === card.id)
                             : undefined;
@@ -297,8 +349,6 @@ export const DayColumn = ({
                                     }
                                 }}
                                 onBlur={() => {
-                                    // Small delay to allow emoji picker click to register if needed
-                                    // But for now, just save on blur is standard
                                     handleAddCard(false);
                                 }}
                                 placeholder="What's the plan?"
@@ -309,17 +359,20 @@ export const DayColumn = ({
                     </div>
                 )}
 
-                {/* Empty State / Drop Target Area - Only when NO cards exist */}
+                {/* Empty State / Drop Target Area */}
                 {sortedRootCards.length === 0 && !isAdding && (
                     <div
                         onClick={() => setIsAdding(true)}
                         className={cn(
-                            "flex flex-col items-center justify-center h-[76px] text-muted-foreground/20 border-2 border-dashed rounded-xl transition-all cursor-pointer group/empty",
-                            !isOver && "hover:border-border hover:bg-muted/50"
+                            "flex flex-col items-center justify-center h-[76px] text-muted-foreground/40 border-2 border-dashed rounded-xl transition-all cursor-pointer group/empty",
+                            isOver
+                                ? "border-primary/60 bg-primary/10 text-primary"
+                                : "border-border/60 hover:border-primary/40 hover:bg-muted/40"
                         )}
-                        style={{ borderColor: `${dashboardColor}30` }}
                     >
-                        <span className="text-xs font-medium uppercase tracking-widest group-hover/empty:text-muted-foreground/50 transition-colors">Plan this day</span>
+                        <span className="text-xs font-medium uppercase tracking-widest group-hover/empty:text-foreground/70 transition-colors">
+                            {isOver ? 'Drop here' : 'Plan this day'}
+                        </span>
                     </div>
                 )}
             </div>

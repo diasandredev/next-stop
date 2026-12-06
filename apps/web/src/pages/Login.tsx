@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { Loader2 } from 'lucide-react';
 import { SEO } from '@/components/SEO';
+import { LogoMark } from '@/components/Logo';
 
 
 // Custom airplane SVG for better aesthetics
@@ -408,11 +409,7 @@ const Login = () => {
         {/* Logo / Branding */}
 
         <div className="login-header">
-          <img
-            src="/logo.png"
-            alt="Next Stop"
-            className="login-logo"
-          />
+          <LogoMark className="login-logo" />
           <h1 className="brand-name">Next Stop</h1>
         </div>
 

@@ -84,10 +84,11 @@ export interface TripShare {
 export interface Trip {
   id: string;
   name: string;
-  ownerId?: string; // Firebase UID of owner
+  ownerId?: string;
   sharedWith?: TripShare[]; // List of shares
   startDate?: string; // ISO Date string
   endDate?: string; // ISO Date string
+  archived?: boolean;
 }
 
 export interface Dashboard {

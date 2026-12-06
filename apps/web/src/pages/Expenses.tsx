@@ -98,9 +98,21 @@ export default function Expenses() {
 
     const handleDeleteExpense = async () => {
         if (!currentTripId || !deletingExpenseId) return;
+        const deleted = tripExpenses.find(e => e.id === deletingExpenseId);
         await deleteExpense(currentTripId, deletingExpenseId);
         setDeletingExpenseId(null);
-        toast.success("Expense deleted");
+        if (deleted) {
+            toast(`Deleted "${deleted.description}"`, {
+                action: {
+                    label: 'Undo',
+                    onClick: () => {
+                        saveExpense(currentTripId, deleted);
+                    },
+                },
+            });
+        } else {
+            toast.success("Expense deleted");
+        }
     };
 
     return (

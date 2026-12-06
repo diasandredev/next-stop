@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Label } from './ui/label';
-import { addDays, format } from 'date-fns';
+import { addDays, format, parseISO } from 'date-fns';
 import { DateRangePicker } from './DateRangePicker';
 import { ConfirmDialog } from './ConfirmDialog';
 import { useAuth } from '@/contexts/AuthContext';
@@ -53,15 +53,13 @@ export const DashboardView = ({ dashboard, trip, cards, today, searchQuery = '' 
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [isFluidOverride, setIsFluidOverride] = useState<boolean | null>(null);
 
-    // Calculate dates
-    const startDateStr = dashboard.startDate || trip.startDate || new Date().toISOString();
-    const startDate = new Date(startDateStr);
+    // Calculate dates safely in local time (avoiding UTC midnight shift for YYYY-MM-DD)
+    const startDateStr = dashboard.startDate || trip.startDate || format(new Date(), 'yyyy-MM-dd');
+    const startDate = startDateStr.length === 10 ? parseISO(startDateStr) : new Date(startDateStr);
 
-    const dates = Array.from({ length: Math.max(1, dashboard.days || 1) }, (_, i) => {
-        const d = new Date(startDate);
-        d.setDate(startDate.getDate() + i);
-        return d;
-    });
+    const dates = Array.from({ length: Math.max(1, dashboard.days || 1) }, (_, i) =>
+        addDays(startDate, i)
+    );
 
     const handleNameSave = () => {
         if (name.trim() && name !== dashboard.name) {
@@ -80,7 +78,7 @@ export const DashboardView = ({ dashboard, trip, cards, today, searchQuery = '' 
 
     // Calculate max cards in any column for this dashboard to sync grid lines
     const dayCardCounts = dates.map(date => {
-        const dateStr = date.toISOString().split('T')[0];
+        const dateStr = format(date, 'yyyy-MM-dd');
         const dayCards = cards.filter(c => c.date === dateStr && c.dashboardId === dashboard.id);
 
         let visualCount = 0;
@@ -459,7 +457,7 @@ export const DashboardView = ({ dashboard, trip, cards, today, searchQuery = '' 
                 <div className={containerClass}>
                     {/* Day Columns */}
                     {dates.map((date, index) => {
-                        const dateStr = date.toISOString().split('T')[0];
+                        const dateStr = format(date, 'yyyy-MM-dd');
                         return (
                             <div key={dateStr} className={columnClass}>
                                 <DayColumn

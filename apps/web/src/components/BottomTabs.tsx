@@ -29,8 +29,8 @@ export function BottomTabs({ currentTripId, onOpenTripSelector, onOpenDashboardS
   const handleMapClick = () => {
     if (!currentTripId && onOpenTripSelector) {
       onOpenTripSelector();
-    } else if (onOpenDashboardSelector) {
-      onOpenDashboardSelector();
+    } else {
+      navigate('/map');
     }
   };
 
@@ -79,10 +79,7 @@ export function BottomTabs({ currentTripId, onOpenTripSelector, onOpenDashboardS
               <div className="absolute -top-1 -right-1 w-2 h-2 bg-amber-500 rounded-full" />
             )}
           </div>
-          <div className="flex items-center gap-0.5">
-            <span className="text-[10px] font-medium">Map</span>
-            {currentTripId && <ChevronDown className="w-3 h-3" />}
-          </div>
+          <span className="text-[10px] font-medium">Map</span>
           {isOnMap && (
             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 bg-primary rounded-full" />
           )}

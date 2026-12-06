@@ -5,7 +5,9 @@ import { useKanban } from '@/contexts/KanbanContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { Trip } from '@/types/kanban';
 import { Label } from './ui/label';
-import { Trash2, X, MoreHorizontal, Calendar, Settings } from 'lucide-react';
+import { Input } from './ui/input';
+import { Trash2, X, MoreHorizontal, Calendar, Settings, Archive, ArchiveRestore } from 'lucide-react';
+import { toast } from 'sonner';
 import { DateRangePicker } from './DateRangePicker';
 import { DateRange } from 'react-day-picker';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -29,7 +31,7 @@ interface TripSettingsDialogProps {
 }
 
 export function TripSettingsDialog({ open, onOpenChange, trip }: TripSettingsDialogProps) {
-    const { updateTrip, deleteTrip } = useKanban();
+    const { trips, updateTrip, deleteTrip, setCurrentTripId } = useKanban();
     const { user } = useAuth();
     const [name, setName] = useState('');
     const [dateRange, setDateRange] = useState<DateRange | undefined>();
@@ -54,6 +56,25 @@ export function TripSettingsDialog({ open, onOpenChange, trip }: TripSettingsDia
             });
             onOpenChange(false);
         }
+    };
+
+    const handleToggleArchive = () => {
+        if (!trip) return;
+        const nextArchived = !trip.archived;
+        updateTrip(trip.id, { archived: nextArchived });
+        if (nextArchived) {
+            const nextActive = trips.find((t) => t.id !== trip.id && !t.archived);
+            if (nextActive) {
+                setCurrentTripId(nextActive.id);
+            }
+        }
+        toast(nextArchived ? `Archived "${trip.name}"` : `Restored "${trip.name}"`, {
+            action: {
+                label: 'Undo',
+                onClick: () => updateTrip(trip.id, { archived: !nextArchived }),
+            },
+        });
+        onOpenChange(false);
     };
 
     const handleConfirmDelete = () => {
@@ -123,9 +144,21 @@ export function TripSettingsDialog({ open, onOpenChange, trip }: TripSettingsDia
                 </div>
 
                 {/* Content */}
-                <div className="p-4 md:p-6 space-y-6 flex-1 overflow-y-auto md:max-h-[85vh]">
+                <div className="p-4 md:p-6 space-y-5 flex-1 overflow-y-auto md:max-h-[85vh]">
                     {/* Properties Grid */}
                     <div className="bg-muted/20 p-4 rounded-xl border border-border space-y-4">
+                        <div className="space-y-2">
+                            <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                                Trip Name
+                            </Label>
+                            <Input
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
+                                placeholder="Trip name"
+                                className="bg-card border-border"
+                            />
+                        </div>
+
                         <div className="space-y-2">
                             <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
                                 <Calendar className="w-3.5 h-3.5" />
@@ -138,6 +171,39 @@ export function TripSettingsDialog({ open, onOpenChange, trip }: TripSettingsDia
                                 />
                             </div>
                         </div>
+                    </div>
+
+                    {/* Archive / Restore Section */}
+                    <div className="bg-muted/20 p-4 rounded-xl border border-border flex items-center justify-between gap-4">
+                        <div className="space-y-0.5">
+                            <p className="text-sm font-medium text-foreground">
+                                {trip.archived ? 'Restore this trip' : 'Archive this trip'}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                                {trip.archived
+                                    ? 'Move this trip back to your active trips list.'
+                                    : 'Hide from active trips while keeping all itineraries, maps, and expenses.'}
+                            </p>
+                        </div>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={handleToggleArchive}
+                            className="shrink-0 gap-2"
+                        >
+                            {trip.archived ? (
+                                <>
+                                    <ArchiveRestore className="w-4 h-4" />
+                                    Restore
+                                </>
+                            ) : (
+                                <>
+                                    <Archive className="w-4 h-4" />
+                                    Archive
+                                </>
+                            )}
+                        </Button>
                     </div>
                 </div>
 

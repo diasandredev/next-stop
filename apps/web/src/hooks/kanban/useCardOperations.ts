@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { Card } from '@/types/kanban';
+import { toast } from 'sonner';
 
 interface UseCardOperationsProps {
     cards: Card[];
@@ -34,9 +35,37 @@ export const useCardOperations = ({ cards, userEmail, saveCard, deleteCard: dele
         }
     }, [saveCard, currentTripId, userEmail, cards]);
 
+    const duplicateCard = useCallback((id: string) => {
+        const original = cards.find(c => c.id === id);
+        if (!original) return;
+        const cloned: Card = {
+            ...original,
+            id: crypto.randomUUID(),
+            title: `${original.title} (copy)`,
+            order: (original.order ?? 0) + 1,
+            createdAt: new Date().toISOString(),
+            createdBy: userEmail || undefined,
+            lastEditedBy: undefined,
+            lastEditedAt: undefined,
+        };
+        saveCard(currentTripId, cloned);
+        toast.success('Card duplicated');
+    }, [cards, saveCard, currentTripId, userEmail]);
+
     const deleteCard = useCallback((id: string) => {
+        const deleted = cards.find(c => c.id === id);
         deleteCardOp(currentTripId, id);
-    }, [deleteCardOp, currentTripId]);
+        if (deleted) {
+            toast(`Deleted "${deleted.title}"`, {
+                action: {
+                    label: 'Undo',
+                    onClick: () => {
+                        saveCard(currentTripId, deleted);
+                    },
+                },
+            });
+        }
+    }, [deleteCardOp, currentTripId, cards, saveCard]);
 
     const deleteAllCards = useCallback(() => {
         cards.forEach(c => deleteCardOp(currentTripId, c.id));
@@ -45,8 +74,8 @@ export const useCardOperations = ({ cards, userEmail, saveCard, deleteCard: dele
     return {
         addCard,
         updateCard,
+        duplicateCard,
         deleteCard,
         deleteAllCards
     };
 };
-

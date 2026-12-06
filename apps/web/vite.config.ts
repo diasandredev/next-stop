@@ -22,8 +22,11 @@ export default defineConfig(() => ({
       registerType: "autoUpdate",
       workbox: {
         maximumFileSizeToCacheInBytes: 5000000,
+        navigateFallbackDenylist: [/^\/api\//],
+        clientsClaim: true,
+        skipWaiting: true,
       },
-      includeAssets: ["favicon.png", "logo.png", "logo-192.png", "logo-500.png", "robots.txt"],
+      includeAssets: ["favicon.svg", "favicon.png", "logo.png", "logo-192.png", "logo-500.png", "robots.txt"],
       manifest: {
         name: "Next Stop - Travel Planner",
         short_name: "Next Stop",

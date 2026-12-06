@@ -19,6 +19,7 @@ export const useKanbanData = () => {
         expenses: syncExpenses,
         accountSettings: syncAccountSettings,
         isLoading: isSyncLoading,
+        syncStatus,
         saveTrip,
         deleteTrip,
         saveDashboard,
@@ -185,6 +186,7 @@ export const useKanbanData = () => {
         currentTripId,
         setCurrentTripId,
         isLoading: isLoading || isSyncLoading,
+        syncStatus,
         // Expose CRUD from RealtimeSync
         saveTrip,
         deleteTrip,

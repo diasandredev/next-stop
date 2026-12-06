@@ -22,7 +22,7 @@ export async function handleSyncRoutes(
   if (pathname === '/api/sync' && method === 'GET') {
     // 1. Fetch all trips owned by or shared with this user
     const tripsRes = await env.DB.prepare(
-      `SELECT DISTINCT t.id, t.name, t.owner_id, t.start_date, t.end_date
+      `SELECT DISTINCT t.id, t.name, t.owner_id, t.start_date, t.end_date, t.archived
        FROM trips t
        LEFT JOIN trip_shares ts ON ts.trip_id = t.id
        WHERE t.owner_id = ? OR lower(ts.email) = lower(?)
@@ -35,6 +35,7 @@ export async function handleSyncRoutes(
         owner_id: string;
         start_date: string | null;
         end_date: string | null;
+        archived: number;
       }>();
 
     // 2. Fetch account settings
@@ -145,6 +146,7 @@ export async function handleSyncRoutes(
       name: t.name,
       ownerId: t.owner_id,
       sharedWith: sharesByTrip.get(t.id) ?? [],
+      archived: Boolean(t.archived),
       ...(t.start_date ? { startDate: t.start_date } : {}),
       ...(t.end_date ? { endDate: t.end_date } : {}),
     }));

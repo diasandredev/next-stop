@@ -80,21 +80,19 @@ export function BoardHeader({ searchQuery, onSearchChange }: BoardHeaderProps) {
               onChange={(e) => onSearchChange(e.target.value)}
             />
             <div className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none flex items-center gap-1">
-              <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border border-white/10 bg-white/5 px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100">
+              <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border border-border bg-muted/80 px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100">
                 <span className="text-xs">⌘</span>K
               </kbd>
             </div>
           </div>
-          <div className="w-px h-6 bg-white/10 mx-1 hidden md:block" />
+          <div className="w-px h-6 bg-border mx-1 hidden md:block" />
 
-          {/* Mobile: Search icon triggers inline search */}
+          {/* Mobile: Search icon triggers Command Palette */}
           <Button
             variant="ghost"
             size="icon"
             className="md:hidden h-9 w-9"
-            onClick={() => {
-              // Could open a search sheet in the future
-            }}
+            onClick={() => window.dispatchEvent(new Event('open-command-palette'))}
           >
             <Search className="w-4 h-4" />
           </Button>

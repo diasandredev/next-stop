@@ -1,33 +1,39 @@
 {
-  "$schema": "../../node_modules/wrangler/config-schema.json",
-  "name": "next-stop",
-  "main": "src/index.ts",
-  "compatibility_date": "2025-09-01",
-  "compatibility_flags": ["nodejs_compat"],
-  "observability": {
-    "enabled": true,
-    "head_sampling_rate": 1
-  },
-  // Serve the built Vite frontend from the same Worker & domain (zero CORS issues)
-  "assets": {
-    "directory": "../web/dist",
-    "binding": "ASSETS",
-    "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
-  },
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "next-stop",
-      // Local dev works with any placeholder ID.
-      // Before first production deploy, run: `wrangler d1 create next-stop`
-      // and replace this database_id with the one Cloudflare returns.
-      "database_id": "00000000-0000-0000-0000-000000000000",
-      "migrations_dir": "migrations"
-    }
-  ],
-  "triggers": {
-    // Daily cleanup of expired sessions & OAuth states
-    "crons": ["0 6 * * *"]
-  }
+	"$schema": "../../node_modules/wrangler/config-schema.json",
+	"name": "next-stop",
+	"main": "src/index.ts",
+	"account_id": "c4ad0f8d66071494a6e30a30f28b62d1",
+	"workers_dev": true,
+	"preview_urls": false,
+	"compatibility_date": "2025-09-01",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"observability": {
+		"enabled": true,
+		"head_sampling_rate": 1
+	},
+	// Serve the built Vite frontend from the same Worker & domain (zero CORS issues)
+	"assets": {
+		"directory": "../web/dist",
+		"binding": "ASSETS",
+		"not_found_handling": "single-page-application",
+		"run_worker_first": [
+			"/api/*"
+		]
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "next-stop",
+			"database_id": "f6d5bdc1-65ee-4f43-ad07-5de204473449",
+			"migrations_dir": "migrations"
+		}
+	],
+	"triggers": {
+		// Daily cleanup of expired sessions & OAuth states
+		"crons": [
+			"0 6 * * *"
+		]
+	}
 }

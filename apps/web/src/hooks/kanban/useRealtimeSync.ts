@@ -7,6 +7,8 @@ import { Expense } from '@/types/finance';
 
 const SYNC_POLL_INTERVAL_MS = 10_000;
 
+export type SyncStatus = 'idle' | 'syncing' | 'error' | 'offline';
+
 interface RealtimeSyncState {
   trips: Trip[];
   dashboards: Dashboard[];
@@ -16,6 +18,7 @@ interface RealtimeSyncState {
   reminders: Reminder[];
   accountSettings: AccountSettings | null;
   isLoading: boolean;
+  syncStatus: SyncStatus;
   error: Error | null;
 }
 
@@ -59,8 +62,20 @@ export const useRealtimeSync = (): UseRealtimeSyncReturn => {
     reminders: [],
     accountSettings: null,
     isLoading: true,
+    syncStatus: typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'idle',
     error: null,
   });
+
+  useEffect(() => {
+    const onOffline = () => setState((prev) => ({ ...prev, syncStatus: 'offline' }));
+    const onOnline = () => setState((prev) => ({ ...prev, syncStatus: 'idle' }));
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
+    return () => {
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
+    };
+  }, []);
 
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -95,6 +110,7 @@ export const useRealtimeSync = (): UseRealtimeSyncReturn => {
         reminders: data.reminders,
         accountSettings: data.accountSettings,
         isLoading: false,
+        syncStatus: typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'idle',
         error: null,
       });
     } catch (err) {
@@ -104,6 +120,7 @@ export const useRealtimeSync = (): UseRealtimeSyncReturn => {
       setState((prev) => ({
         ...prev,
         isLoading: false,
+        syncStatus: typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'error',
         error,
       }));
     }
@@ -120,6 +137,7 @@ export const useRealtimeSync = (): UseRealtimeSyncReturn => {
         reminders: [],
         accountSettings: null,
         isLoading: false,
+        syncStatus: 'idle',
         error: null,
       });
       return;
@@ -153,6 +171,7 @@ export const useRealtimeSync = (): UseRealtimeSyncReturn => {
   const enqueueWrite = useCallback(
     (task: () => Promise<void>): Promise<void> => {
       pendingWritesRef.current += 1;
+      setState((prev) => ({ ...prev, syncStatus: 'syncing' }));
       const next = writeQueueRef.current
         .catch(() => {})
         .then(async () => {
@@ -160,11 +179,28 @@ export const useRealtimeSync = (): UseRealtimeSyncReturn => {
             await task();
           } catch (error) {
             console.error('Write failed, resyncing from server:', error);
+            if (mountedRef.current) {
+              setState((prev) => ({
+                ...prev,
+                syncStatus: typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'error',
+              }));
+            }
             // Resync to recover true server state on failure
             await fetchSnapshot(true);
             throw error;
           } finally {
             pendingWritesRef.current = Math.max(0, pendingWritesRef.current - 1);
+            if (mountedRef.current && pendingWritesRef.current === 0) {
+              setState((prev) => ({
+                ...prev,
+                syncStatus:
+                  typeof navigator !== 'undefined' && !navigator.onLine
+                    ? 'offline'
+                    : prev.syncStatus === 'error'
+                      ? 'error'
+                      : 'idle',
+              }));
+            }
           }
         });
       writeQueueRef.current = next.catch(() => {});

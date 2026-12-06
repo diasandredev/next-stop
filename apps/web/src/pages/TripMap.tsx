@@ -4,7 +4,7 @@ import Map, { Marker, Popup, Source, Layer, NavigationControl } from 'react-map-
 import 'maplibre-gl/dist/maplibre-gl.css';
 import maplibregl from 'maplibre-gl';
 import { Card } from "@/types/kanban";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { Bed, MapPin, Calendar, Navigation, Layers } from "lucide-react";
 import { useLocation, useOutletContext } from "react-router-dom";
 import { TripSettingsDialog } from '@/components/TripSettingsDialog';
@@ -118,10 +118,11 @@ export default function TripMap() {
             const coordinates = dayCards.map(card => [card.location!.lng, card.location!.lat]);
             const color = DAY_COLORS[index % DAY_COLORS.length];
 
+            const parsedDate = date.length === 10 ? parseISO(date) : new Date(date);
             return {
                 id: date,
-                name: format(new Date(date), 'MMM dd'),
-                fullDate: format(new Date(date), 'EEEE, MMMM do'),
+                name: format(parsedDate, 'MMM dd'),
+                fullDate: format(parsedDate, 'EEEE, MMMM do'),
                 color: color,
                 cards: dayCards,
                 geojson: {

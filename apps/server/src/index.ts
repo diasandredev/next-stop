@@ -4,13 +4,30 @@ import { handleSyncRoutes } from './routes/sync.ts';
 import { handleTripRoutes } from './routes/trips.ts';
 import type { Env } from './types.ts';
 
+function withSecurityHeaders(response: Response, isHttps: boolean): Response {
+  const headers = new Headers(response.headers);
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('X-Frame-Options', 'DENY');
+  headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
+  if (isHttps) {
+    headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 export default {
   async fetch(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+    const isHttps = url.protocol === 'https:';
 
     // Health check
     if (url.pathname === '/api/health' && request.method === 'GET') {
-      return json({ ok: true });
+      return withSecurityHeaders(json({ ok: true }), isHttps);
     }
 
     // All API routes
@@ -18,38 +35,39 @@ export default {
       try {
         // 1. Better Auth routes (/api/auth/*) — Better Auth handles its own CSRF/origin checks
         const authResponse = await handleAuthRoutes(request, url, env);
-        if (authResponse) return authResponse;
+        if (authResponse) return withSecurityHeaders(authResponse, isHttps);
 
         // 2. CSRF origin check for app mutation routes
         if (!isAllowedOrigin(request, env.BETTER_AUTH_URL)) {
-          return errorJson('Origin not allowed', 403);
+          return withSecurityHeaders(errorJson('Origin not allowed', 403), isHttps);
         }
 
         // 3. Authenticated app routes
         const user = await getSessionUser(request, env);
         if (!user) {
-          return errorJson('Unauthorized', 401, 'auth/unauthorized');
+          return withSecurityHeaders(errorJson('Unauthorized', 401, 'auth/unauthorized'), isHttps);
         }
 
         const syncResponse = await handleSyncRoutes(request, url, env, user);
-        if (syncResponse) return syncResponse;
+        if (syncResponse) return withSecurityHeaders(syncResponse, isHttps);
 
         const tripResponse = await handleTripRoutes(request, url, env, user);
-        if (tripResponse) return tripResponse;
+        if (tripResponse) return withSecurityHeaders(tripResponse, isHttps);
 
-        return errorJson('Not found', 404);
+        return withSecurityHeaders(errorJson('Not found', 404), isHttps);
       } catch (error) {
         console.error('Unhandled API error:', error);
-        return errorJson('Internal server error', 500);
+        return withSecurityHeaders(errorJson('Internal server error', 500), isHttps);
       }
     }
 
     // Serve static frontend assets (Vite SPA) when deployed with Workers Assets
     if (env.ASSETS) {
-      return env.ASSETS.fetch(request);
+      const assetRes = await env.ASSETS.fetch(request);
+      return withSecurityHeaders(assetRes, isHttps);
     }
 
-    return errorJson('Not found', 404);
+    return withSecurityHeaders(errorJson('Not found', 404), isHttps);
   },
 
   async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {

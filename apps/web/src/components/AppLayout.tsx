@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
-import { Outlet, useOutletContext } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Sidebar } from '@/components/Sidebar';
 import { NewTripDialog } from '@/components/NewTripDialog';
 import { AccountSettingsDialog } from '@/components/AccountSettingsDialog';
 import { BottomTabs } from '@/components/BottomTabs';
 import { TripSelector } from '@/components/TripSelector';
 import { DashboardSelector } from '@/components/DashboardSelector';
+import { CommandPalette } from '@/components/CommandPalette';
 import { useKanban } from '@/contexts/KanbanContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { Loader2, Menu, X } from 'lucide-react';
@@ -22,6 +23,8 @@ interface AppLayoutProps {
 
 export function AppLayout({ onOpenDashboardSelector }: AppLayoutProps) {
     const { user, logout } = useAuth();
+    const navigate = useNavigate();
+    const location = useLocation();
     const {
         trips,
         dashboards,
@@ -52,11 +55,11 @@ export function AppLayout({ onOpenDashboardSelector }: AppLayoutProps) {
 
     if (isLoading) {
         return (
-            <div className="min-h-screen w-full bg-black flex items-center justify-center">
+            <div className="min-h-screen w-full bg-background flex items-center justify-center">
                 <div className="flex flex-col items-center gap-4">
                     <div className="relative">
                         <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full animate-pulse" />
-                        <Loader2 className="w-16 h-16 text-primary animate-spin relative z-10" />
+                        <Loader2 className="w-14 h-14 text-primary animate-spin relative z-10" />
                     </div>
                 </div>
             </div>
@@ -122,8 +125,17 @@ export function AppLayout({ onOpenDashboardSelector }: AppLayoutProps) {
                 currentTripId={currentTripId}
                 onOpenTripSelector={() => setShowTripSelector(true)}
                 onOpenDashboardSelector={() => setShowDashboardSelector(true)}
-                onOpenGroups={() => window.dispatchEvent(new Event('toggle-groups-panel'))}
+                onOpenGroups={() => {
+                    if (location.pathname !== '/board') {
+                        navigate('/board');
+                        setTimeout(() => window.dispatchEvent(new Event('open-groups-panel')), 80);
+                    } else {
+                        window.dispatchEvent(new Event('toggle-groups-panel'));
+                    }
+                }}
             />
+
+            <CommandPalette onOpenNewTrip={() => setShowNewTripDialog(true)} />
 
             <NewTripDialog
                 open={showNewTripDialog}

@@ -19,6 +19,7 @@ const KanbanInnerProvider: React.FC<{ children: React.ReactNode }> = ({ children
         accountSettings, setAccountSettings,
         currentTripId, setCurrentTripId,
         isLoading,
+        syncStatus,
         saveTrip, deleteTrip,
         saveDashboard, deleteDashboard,
         saveGroup, deleteGroup,
@@ -34,6 +35,7 @@ const KanbanInnerProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const {
         addCard,
         updateCard,
+        duplicateCard,
         deleteCard: deleteCardOp,
         deleteAllCards
     } = useCardOperations({ cards, userEmail: user?.email, saveCard, deleteCard, currentTripId });
@@ -121,9 +123,11 @@ const KanbanInnerProvider: React.FC<{ children: React.ReactNode }> = ({ children
         currentTripId,
         accountSettings,
         isLoading,
+        syncStatus,
 
         addCard,
         updateCard,
+        duplicateCard,
         deleteCard: deleteCardOp,
         deleteAllCards,
 

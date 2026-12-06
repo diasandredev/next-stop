@@ -13,7 +13,8 @@ import {
     Wallet,
     Utensils,
     Compass,
-    ListChecks
+    ListChecks,
+    Archive
 } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
@@ -63,6 +64,10 @@ export function Sidebar({
     const location = useLocation();
     const [expandedTripId, setExpandedTripId] = useState<string | null>(null);
     const [isMapExpanded, setIsMapExpanded] = useState(true);
+    const [isArchivedExpanded, setIsArchivedExpanded] = useState(false);
+
+    const activeTrips = trips.filter((t) => !t.archived);
+    const archivedTrips = trips.filter((t) => t.archived);
 
     // Get dashboardId from URL query params
     const searchParams = new URLSearchParams(location.search);
@@ -71,8 +76,11 @@ export function Sidebar({
     useEffect(() => {
         if (currentTripId) {
             setExpandedTripId(currentTripId);
+            if (trips.some((t) => t.id === currentTripId && t.archived)) {
+                setIsArchivedExpanded(true);
+            }
         }
-    }, [currentTripId]);
+    }, [currentTripId, trips]);
 
     const handleDashboardClick = (dashboardId: string) => {
         navigate(`/map?dashboardId=${dashboardId}`);
@@ -139,19 +147,31 @@ export function Sidebar({
                 </div>
 
                 <div className="space-y-1">
-                    {trips.length === 0 && isExpanded && (
-                        <div className="px-3 py-8 text-center border border-dashed border-white/10 rounded-lg">
+                    {activeTrips.length === 0 && archivedTrips.length === 0 && isExpanded && (
+                        <div className="px-3 py-8 text-center border border-dashed border-border rounded-lg">
                             <p className="text-xs text-muted-foreground mb-3">No trips yet.</p>
                             <button
                                 onClick={onOpenNewTrip}
-                                className="text-xs bg-white/5 hover:bg-white/10 text-white px-3 py-1.5 rounded-md transition-colors"
+                                className="text-xs bg-muted hover:bg-accent text-foreground px-3 py-1.5 rounded-md transition-colors"
                             >
                                 Create Trip
                             </button>
                         </div>
                     )}
 
-                    {trips.map((trip) => {
+                    {activeTrips.length === 0 && archivedTrips.length > 0 && isExpanded && (
+                        <div className="px-3 py-4 text-center border border-dashed border-border rounded-lg">
+                            <p className="text-xs text-muted-foreground mb-2">No active trips.</p>
+                            <button
+                                onClick={onOpenNewTrip}
+                                className="text-xs bg-primary/15 hover:bg-primary/25 text-primary px-3 py-1.5 rounded-md transition-colors font-medium"
+                            >
+                                New Trip
+                            </button>
+                        </div>
+                    )}
+
+                    {activeTrips.map((trip) => {
                         const isTripExpanded = expandedTripId === trip.id;
                         const isTripActive = currentTripId === trip.id;
 
@@ -379,6 +399,72 @@ export function Sidebar({
                         </Tooltip>
                     )}
                 </div>
+
+                {/* Archived Trips Section */}
+                {archivedTrips.length > 0 && (
+                    <div className="pt-3 border-t border-border/60 space-y-1">
+                        {isExpanded ? (
+                            <button
+                                onClick={() => setIsArchivedExpanded(!isArchivedExpanded)}
+                                className="w-full px-3 py-1.5 flex items-center justify-between text-xs font-semibold text-muted-foreground/70 hover:text-foreground uppercase tracking-widest font-mono transition-colors"
+                            >
+                                <span className="flex items-center gap-1.5">
+                                    <Archive className="w-3.5 h-3.5" />
+                                    Archived ({archivedTrips.length})
+                                </span>
+                                <ChevronDown className={cn("w-3.5 h-3.5 transition-transform duration-200", !isArchivedExpanded && "-rotate-90")} />
+                            </button>
+                        ) : (
+                            <div className="flex justify-center py-1">
+                                <Tooltip delayDuration={0}>
+                                    <TooltipTrigger asChild>
+                                        <button
+                                            onClick={() => {
+                                                toggleSidebar();
+                                                setIsArchivedExpanded(true);
+                                            }}
+                                            className="p-2 rounded-lg text-muted-foreground/60 hover:text-foreground hover:bg-accent transition-colors"
+                                        >
+                                            <Archive className="w-4 h-4" />
+                                        </button>
+                                    </TooltipTrigger>
+                                    <TooltipContent side="right" className="bg-popover border-border text-popover-foreground">
+                                        Archived ({archivedTrips.length})
+                                    </TooltipContent>
+                                </Tooltip>
+                            </div>
+                        )}
+
+                        {isExpanded && isArchivedExpanded && (
+                            <div className="space-y-1 pt-1">
+                                {archivedTrips.map((trip) => {
+                                    const isTripActive = currentTripId === trip.id;
+                                    return (
+                                        <button
+                                            key={trip.id}
+                                            onClick={() => {
+                                                setCurrentTripId(trip.id);
+                                                navigate('/board');
+                                                onClose?.();
+                                            }}
+                                            className={cn(
+                                                "w-full flex items-center gap-3 p-2.5 rounded-xl transition-all duration-200 group select-none touch-manipulation",
+                                                isTripActive
+                                                    ? "bg-muted text-foreground border border-border"
+                                                    : "text-muted-foreground/70 hover:text-foreground hover:bg-accent/70"
+                                            )}
+                                        >
+                                            <Archive className="w-4 h-4 flex-shrink-0 opacity-70" />
+                                            <span className="text-sm font-medium truncate flex-1 text-left">
+                                                {trip.name}
+                                            </span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </div>
+                )}
             </div>
 
             {/* User Section (Bottom) */}

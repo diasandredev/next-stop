@@ -1,6 +1,6 @@
 import { Card as CardType } from '@/types/kanban';
 import chroma from 'chroma-js';
-import { MapPin, CheckSquare, GripVertical, Clock, DollarSign } from 'lucide-react';
+import { MapPin, CheckSquare, GripVertical, Clock, Check, Copy } from 'lucide-react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useState } from 'react';
@@ -8,7 +8,6 @@ import { EditCardDialog } from './EditCardDialog';
 import { useKanban } from '@/contexts/KanbanContext';
 import { OptionsCard } from './OptionsCard';
 import { getCurrencySymbol } from '@/utils/currency';
-import { Input } from './ui/input';
 import { cn } from '@/lib/utils';
 import { useTheme } from 'next-themes';
 
@@ -21,17 +20,8 @@ interface KanbanCardProps {
 
 export const KanbanCard = ({ card, childrenCards = [], isNested = false, className = '' }: KanbanCardProps) => {
   const [showEditDialog, setShowEditDialog] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
-  const [editTitle, setEditTitle] = useState(card.title);
-  const { updateCard } = useKanban();
-  const { theme } = useTheme();
-
-  const handleSaveTitle = () => {
-      if (editTitle.trim() && editTitle !== card.title) {
-          updateCard(card.id, { title: editTitle.trim() });
-      }
-      setIsEditing(false);
-  };
+  const { updateCard, duplicateCard } = useKanban();
+  const { resolvedTheme } = useTheme();
 
   const {
     attributes,
@@ -50,37 +40,74 @@ export const KanbanCard = ({ card, childrenCards = [], isNested = false, classNa
 
   const style = {
     transform: CSS.Transform.toString(transform),
-    transition: transition || 'transform 250ms ease',
+    transition: transition || 'transform 220ms cubic-bezier(0.2, 0, 0, 1)',
   };
 
   if (card.type === 'options') {
     return (
-      <div ref={setNodeRef} style={style} {...attributes} {...listeners} className="touch-none">
+      <div
+        ref={setNodeRef}
+        style={style}
+        {...attributes}
+        {...listeners}
+        className={cn("touch-none", isDragging && "opacity-40")}
+      >
         <OptionsCard card={card} childCards={childrenCards} />
       </div>
     );
   }
 
-  // Card Color Logic
-  const hasColor = card.color && card.color !== 'transparent';
-  
-  // Dynamic default styles based on theme
-  const isDark = theme === 'dark' || theme === 'system'; // simplistic check, ideally check system pref
-  
-  const defaultBg = 'var(--card-muted, hsl(0 0% 98%))';
-  const defaultBorder = 'var(--border)';
-  
-  const bgColor = hasColor 
-    ? chroma(card.color!).alpha(0.15).css() 
-    : (theme === 'light' ? 'hsl(0 0% 100%)' : 'rgba(255, 255, 255, 0.03)');
-    
-  const borderColor = hasColor 
-    ? chroma(card.color!).alpha(0.3).css() 
-    : (theme === 'light' ? 'rgba(0,0,0,0.05)' : 'rgba(255, 255, 255, 0.08)');
-    
-  const hoverBorderColor = hasColor 
-    ? chroma(card.color!).alpha(0.5).css() 
-    : (theme === 'light' ? 'rgba(0,0,0,0.15)' : 'rgba(255, 255, 255, 0.2)');
+  const isLight = resolvedTheme === 'light';
+  const hasColor = Boolean(card.color && card.color !== 'transparent');
+
+  const bgColor = hasColor
+    ? chroma(card.color!).alpha(isLight ? 0.12 : 0.16).css()
+    : (isLight ? 'hsl(var(--card))' : 'rgba(255, 255, 255, 0.035)');
+
+  const borderColor = hasColor
+    ? chroma(card.color!).alpha(isLight ? 0.35 : 0.32).css()
+    : (isLight ? 'hsl(var(--border))' : 'rgba(255, 255, 255, 0.08)');
+
+  const checklistTotal = card.checklist?.length ?? 0;
+  const checklistDone = card.checklist?.filter((i) => i.completed).length ?? 0;
+  const checklistPercent = checklistTotal > 0 ? Math.round((checklistDone / checklistTotal) * 100) : 0;
+
+  const handleToggleComplete = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const nextCompleted = !card.completed;
+    updateCard(card.id, {
+      completed: nextCompleted,
+      completedAt: nextCompleted ? new Date().toISOString() : undefined,
+    });
+  };
+
+  const handleDuplicate = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    duplicateCard(card.id);
+  };
+
+  // Ghost placeholder shown in the exact target slot while dragging
+  if (isDragging) {
+    return (
+      <div
+        ref={setNodeRef}
+        style={style}
+        className={cn(
+          "w-full mb-2 rounded-xl border-2 border-dashed border-primary/60 bg-primary/10 transition-all",
+          isNested ? "p-2 min-h-[3.25rem]" : "p-3 min-h-[4.25rem]",
+          className
+        )}
+      >
+        <div className="flex items-center gap-2 opacity-45 pointer-events-none select-none">
+          {card.icon && <span className="text-base leading-none">{card.icon}</span>}
+          <span className="text-sm font-medium text-primary truncate">{card.title}</span>
+        </div>
+        {(card.time || card.location) && (
+          <div className="mt-1.5 h-3 w-24 rounded bg-primary/15" />
+        )}
+      </div>
+    );
+  }
 
   return (
     <>
@@ -91,118 +118,135 @@ export const KanbanCard = ({ card, childrenCards = [], isNested = false, classNa
         {...listeners}
         onClick={() => setShowEditDialog(true)}
         className={cn(
-            "group relative w-full mb-2 touch-none select-none outline-none",
-            isDragging ? "z-50 opacity-0" : "z-0",
-            className
+          "group relative w-full mb-2 touch-none select-none outline-none cursor-pointer",
+          className
         )}
       >
-          <div 
-            className={cn(
-                "relative w-full rounded-xl border transition-all duration-200 ease-out overflow-hidden flex flex-col gap-1.5",
-                isNested ? "p-2 min-h-[3rem]" : "p-3 min-h-[4rem]",
-                "hover:shadow-lg hover:-translate-y-0.5"
-            )}
-            style={{ 
-                backgroundColor: bgColor,
-                borderColor: isDragging ? 'var(--primary)' : borderColor,
-                boxShadow: isDragging ? '0 10px 30px -10px rgba(0,0,0,0.5)' : 'none'
-            }}
-          >
-              {/* Left Stripe for completion status or category color */}
-              {hasColor && (
-                  <div 
-                    className="absolute left-0 top-0 bottom-0 w-1 opacity-60" 
-                    style={{ backgroundColor: card.color }} 
-                  />
+        <div
+          className={cn(
+            "relative w-full rounded-xl border transition-all duration-200 ease-out overflow-hidden flex flex-col gap-1.5",
+            isNested ? "p-2 min-h-[3rem]" : "p-3 min-h-[4rem]",
+            "hover:shadow-md hover:-translate-y-0.5 hover:border-primary/35",
+            card.completed && "opacity-60"
+          )}
+          style={{
+            backgroundColor: bgColor,
+            borderColor,
+          }}
+        >
+          {/* Left Accent Stripe */}
+          {hasColor && (
+            <div
+              className="absolute left-0 top-0 bottom-0 w-1 opacity-75"
+              style={{ backgroundColor: card.color }}
+            />
+          )}
+
+          {/* Header: Quick Check + Title + Hover Actions */}
+          <div className="flex items-start gap-2.5">
+            <button
+              type="button"
+              onClick={handleToggleComplete}
+              onPointerDown={(e) => e.stopPropagation()}
+              aria-label={card.completed ? 'Mark as incomplete' : 'Mark as complete'}
+              className={cn(
+                "mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-all",
+                card.completed
+                  ? "bg-primary border-primary text-primary-foreground"
+                  : "border-muted-foreground/40 hover:border-primary/80 text-transparent hover:bg-primary/10"
               )}
+            >
+              <Check className="w-2.5 h-2.5 stroke-[3]" />
+            </button>
 
-              {/* Header: Title and Checkbox */}
-              <div className="flex items-start gap-3">
-                  <div className="flex-1 min-w-0 flex flex-col gap-0.5">
-                        <div className="flex items-center gap-2">
-                             {card.icon && (
-                                <span className="text-base leading-none">{card.icon}</span>
-                             )}
-                             
-                             {isEditing ? (
-                                <Input
-                                    value={editTitle}
-                                    onChange={(e) => setEditTitle(e.target.value)}
-                                    onBlur={handleSaveTitle}
-                                    onKeyDown={(e) => {
-                                        if (e.key === 'Enter') {
-                                            handleSaveTitle();
-                                            e.currentTarget.blur();
-                                        }
-                                        if (e.key === 'Escape') {
-                                            setEditTitle(card.title);
-                                            setIsEditing(false);
-                                        }
-                                    }}
-                                    onClick={(e) => e.stopPropagation()}
-                                    onMouseDown={(e) => e.stopPropagation()}
-                                    autoFocus
-                                    className="h-6 p-0 bg-transparent border-none text-foreground text-sm font-medium focus-visible:ring-0 focus-visible:ring-offset-0 px-1 -ml-1 w-full"
-                                />
-                             ) : (
-                                <span 
-                                    className={cn(
-                                        "font-medium text-sm text-foreground/90 truncate leading-snug cursor-text"
-                                    )}
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        setIsEditing(true);
-                                    }}
-                                >
-                                    {card.title}
-                                </span>
-                             )}
-                        </div>
-
-                        {/* Metadata Row */}
-                        {(card.time || card.location || card.cost !== undefined || (card.checklist && card.checklist.length > 0)) && (
-                            <div className="flex items-center gap-3 text-[10px] text-muted-foreground mt-1">
-                                {card.time && (
-                                    <div className="flex items-center gap-1 bg-white/5 px-1.5 py-0.5 rounded-[4px]">
-                                        <Clock className="w-2.5 h-2.5" />
-                                        <span>{card.time}</span>
-                                    </div>
-                                )}
-                                
-                                {card.location && (
-                                    <div className="flex items-center gap-1 max-w-[100px] truncate">
-                                        <MapPin className="w-2.5 h-2.5 shrink-0" />
-                                        <span className="truncate">{card.location.name}</span>
-                                    </div>
-                                )}
-
-                                {card.cost !== undefined && (
-                                    <div className="flex items-center gap-0.5">
-                                        <span className="font-mono text-foreground/70">
-                                            {getCurrencySymbol(card.currency)}
-                                            {card.cost.toFixed(0)}
-                                        </span>
-                                    </div>
-                                )}
-
-                                {card.checklist && card.checklist.length > 0 && (
-                                    <div className="flex items-center gap-1">
-                                        <CheckSquare className="w-2.5 h-2.5" />
-                                        <span>
-                                            {card.checklist.filter(i => i.completed).length}/{card.checklist.length}
-                                        </span>
-                                    </div>
-                                )}
-                            </div>
-                        )}
-                  </div>
-                  
-                  {/* Drag Handle - Visible on hover */}
-                  <div className="opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing p-1 hover:bg-white/5 rounded">
-                      <GripVertical className="w-3 h-3 text-muted-foreground" />
-                  </div>
+            <div className="flex-1 min-w-0 flex flex-col gap-1">
+              <div className="flex items-center gap-1.5">
+                {card.icon && (
+                  <span className="text-base leading-none shrink-0">{card.icon}</span>
+                )}
+                <span
+                  className={cn(
+                    "font-medium text-sm text-foreground/95 leading-snug line-clamp-2",
+                    card.completed && "line-through text-muted-foreground"
+                  )}
+                >
+                  {card.title}
+                </span>
               </div>
+
+              {/* Metadata Row */}
+              {(card.time || card.location || card.cost !== undefined || checklistTotal > 0) && (
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-muted-foreground mt-0.5">
+                  {card.time && (
+                    <div className="flex items-center gap-1 bg-muted/80 text-foreground/80 px-1.5 py-0.5 rounded-md font-medium">
+                      <Clock className="w-3 h-3 text-primary/80" />
+                      <span>{card.time}</span>
+                    </div>
+                  )}
+
+                  {card.location && (
+                    <div className="flex items-center gap-1 max-w-[160px] truncate">
+                      <MapPin className="w-3 h-3 shrink-0 text-muted-foreground/80" />
+                      <span className="truncate">{card.location.name}</span>
+                    </div>
+                  )}
+
+                  {card.cost !== undefined && (
+                    <div className="flex items-center gap-0.5 font-mono text-foreground/80 bg-muted/60 px-1.5 py-0.5 rounded-md">
+                      <span>
+                        {getCurrencySymbol(card.currency)}
+                        {card.cost.toFixed(0)}
+                      </span>
+                    </div>
+                  )}
+
+                  {checklistTotal > 0 && (
+                    <div
+                      className={cn(
+                        "flex items-center gap-1",
+                        checklistDone === checklistTotal && "text-emerald-500 font-medium"
+                      )}
+                    >
+                      <CheckSquare className="w-3 h-3" />
+                      <span>
+                        {checklistDone}/{checklistTotal}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Hover Actions: Duplicate + Drag Handle */}
+            <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+              <button
+                type="button"
+                onClick={handleDuplicate}
+                onPointerDown={(e) => e.stopPropagation()}
+                title="Duplicate card"
+                className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <Copy className="w-3 h-3" />
+              </button>
+              <div className="cursor-grab active:cursor-grabbing p-1 text-muted-foreground">
+                <GripVertical className="w-3 h-3" />
+              </div>
+            </div>
           </div>
+
+          {/* Checklist Progress Bar */}
+          {checklistTotal > 0 && (
+            <div className="w-full h-1 bg-muted/70 rounded-full overflow-hidden mt-0.5">
+              <div
+                className={cn(
+                  "h-full transition-all duration-300 rounded-full",
+                  checklistDone === checklistTotal ? "bg-emerald-500" : "bg-primary/70"
+                )}
+                style={{ width: `${checklistPercent}%` }}
+              />
+            </div>
+          )}
+        </div>
       </div>
 
       <EditCardDialog

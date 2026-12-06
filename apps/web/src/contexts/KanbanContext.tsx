@@ -2,6 +2,7 @@ import React, { createContext, useContext } from 'react';
 import { Card, Trip, Dashboard, AccountSettings, Reminder } from '@/types/kanban';
 import { Group } from '@/types/group';
 import { Expense } from '@/types/finance';
+import type { SyncStatus } from '@/hooks/kanban/useRealtimeSync';
 
 export interface KanbanContextType {
   cards: Card[];
@@ -13,9 +14,11 @@ export interface KanbanContextType {
   currentTripId: string;
   accountSettings: AccountSettings | null;
   isLoading: boolean;
+  syncStatus: SyncStatus;
 
   addCard: (card: Omit<Card, 'id' | 'createdAt'>) => void;
   updateCard: (id: string, card: Partial<Card>) => void;
+  duplicateCard: (id: string) => void;
   deleteCard: (id: string) => void;
   deleteAllCards: () => void;
 

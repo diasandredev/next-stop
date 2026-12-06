@@ -25,6 +25,7 @@ export async function handleTripRoutes(
       name?: string;
       startDate?: string;
       endDate?: string;
+      archived?: boolean;
       sharedWith?: Array<{
         email: string;
         permission: 'view' | 'edit';
@@ -50,12 +51,13 @@ export async function handleTripRoutes(
       statements.push(
         env.DB.prepare(
           `UPDATE trips
-           SET name = ?, start_date = ?, end_date = ?, updated_at = ?
+           SET name = ?, start_date = ?, end_date = ?, archived = ?, updated_at = ?
            WHERE id = ?`,
         ).bind(
           String(body.name ?? 'Untitled Trip'),
           body.startDate ?? null,
           body.endDate ?? null,
+          body.archived ? 1 : 0,
           now,
           tripId,
         ),
@@ -63,14 +65,15 @@ export async function handleTripRoutes(
     } else {
       statements.push(
         env.DB.prepare(
-          `INSERT INTO trips (id, name, owner_id, start_date, end_date, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO trips (id, name, owner_id, start_date, end_date, archived, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         ).bind(
           tripId,
           String(body.name ?? 'Untitled Trip'),
           user.uid,
           body.startDate ?? null,
           body.endDate ?? null,
+          body.archived ? 1 : 0,
           now,
           now,
         ),
