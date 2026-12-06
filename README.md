@@ -1,73 +1,112 @@
 <div align="center">
-  <img src="public/logo.png" alt="Next Stop Logo" width="120" />
+  <img src="apps/web/public/favicon.svg" alt="Next Stop Logo" width="120" />
   <h1>Next Stop</h1>
+  <p>A travel planning app combining daily Kanban itineraries, interactive maps, shared expenses, reminders, and offline-first sync — powered by Cloudflare Workers &amp; D1.</p>
 </div>
 
-Next Stop is a comprehensive travel planning application designed to help you organize your trips with ease. It combines a powerful Kanban board for daily itineraries with map integration and real-time synchronization.
+---
 
 ## Features
 
-### ✈️ Trip Management
-- **Create Trips**: Organize your travels into distinct trips.
-- **Dashboards**: Each trip can have multiple dashboards, representing days or phases of your trip.
-- **Daily Accommodation**: Link specific accommodations to each day of your trip for easy access.
-- **Kanban Flow**: Drag and drop cards to organize activities, spots to visit, and reservations.
+### ✈️ Trip & Itinerary Management
+- **Active & Archived Trips**: Organize upcoming trips and archive past ones without losing itineraries, maps, or expenses.
+- **Multi-City Dashboards**: Split a trip into multiple cities/phases with custom dates, colors, and linked accommodations.
+- **Smooth Kanban Drag & Drop**: Reorder activities across days, groups, and branching *Options* with live ghost placeholders.
+- **Day Productivity**: Quick completion checkboxes, checklist progress bars, card duplication, daily cost totals, one-click sort by time, and Undo toasts.
+- **Command Palette (`⌘K` / `Ctrl+K`)**: Search activities, switch trips, navigate pages, or toggle themes from anywhere.
 
-### 💰 Budget & Organization
-- **Budget Management**: Track costs for every activity and view daily/trip totals. Support for multiple currencies.
-- **Checklists**: Create sub-tasks within cards to manage detailed to-dos (e.g., "Buy tickets", "Pack gear").
-- **PDF Export**: Generate and download comprehensive PDF reports of your itinerary for offline reference.
+### 🗺️ Maps & Routes
+- **Interactive Trip Map**: Visualize stops, daily routes, and accommodations using MapLibre GL.
+- **Google Maps Integration**: Search places with autocomplete and launch one-click or custom multi-stop routes in Google Maps.
 
-### 🗺️ Map Integration
-- **Interactive Map**: Visualize your trip with an integrated map view (powered by MapLibre/React Map GL).
-- **Location Search**: Easily search for locations and add them to your itinerary.
+### 💰 Expenses, Reminders & Export
+- **Shared Expenses**: Track trip expenses with multi-currency support, installments, and automatic monthly balance settlement.
+- **Trip Reminders**: Lightweight text & checklist notes linked directly to itinerary cards.
+- **PDF Export**: Download a clean printable itinerary report for offline backup.
 
-### 🔄 Real-time Sync & Offline Support
-- **Firebase Backend**: Your data is securely stored and synced across devices in real-time.
-- **Offline Capable**: Continue planning even without an internet connection; changes sync automatically when you're back online.
-- **PWA Support**: Installable as a Progressive Web App for a native-like experience.
+### ☁️ Cloudflare Edge & Offline-First PWA
+- **Cloudflare Workers + D1 (SQLite)**: Single-domain deployment serving the React SPA and `/api/*` from the edge.
+- **Better Auth**: Email/password (Web Crypto PBKDF2-SHA256) and Google OAuth with `HttpOnly` secure cookies.
+- **Offline Cache & PWA**: IndexedDB persistence + installable Progressive Web App.
 
-### 🎨 Modern UI
-- **Responsive Design**: Built for desktop and tablet usage.
-- **Dark/Light Mode**: Supports system theme preferences.
-- **Refined Aesthetics**: Clean, modern interface using Tailwind CSS, Shadcn UI, and smooth animations.
-- **SEO Optimized**: Improved meta tags and structure for better visibility.
+---
+
+## Architecture
+
+```text
+next-stop/
+├── apps/
+│   ├── web/        # React 18 + Vite + TypeScript + Tailwind + Shadcn/ui + PWA
+│   └── server/     # Pure Cloudflare Worker + D1 SQL + Better Auth
+└── package.json    # Bun workspaces
+```
+
+---
 
 ## Getting Started
 
 ### Prerequisites
-- Node.js (v18 or higher)
-- Bun (recommended) or npm/yarn
+- [Bun](https://bun.sh/) (v1.1+)
+- A Cloudflare account (free tier supported) for production deploys
 
-### Installation
+### Local Development
 
-1. Clone the repository:
+1. **Clone & install dependencies:**
    ```bash
-   git clone <repository-url>
+   git clone https://github.com/diasandredev/next-stop.git
    cd next-stop
-   ```
-
-2. Install dependencies:
-   ```bash
    bun install
    ```
 
-3. Start the development server:
+2. **Configure environment files:**
+   - Copy `.env.example` to `.env` (add `VITE_GOOGLE_MAPS_API_KEY` for Places autocomplete).
+   - Copy `apps/server/.dev.vars.example` to `apps/server/.dev.vars` (optional: add Google OAuth credentials).
+
+3. **Apply local D1 migrations:**
    ```bash
-   bun run dev
+   bun run migrations:local
    ```
 
-4. Open your browser and navigate to `http://localhost:5173`.
+4. **Run backend & frontend (two terminals):**
+   ```bash
+   bun run dev:server   # Worker + local D1 on http://127.0.0.1:8787
+   bun run dev:web      # Vite on http://localhost:8080 (proxies /api -> 8787)
+   ```
 
-## Technologies Used
+5. Open `http://localhost:8080`.
 
-- **Frontend**: React, TypeScript, Vite
-- **Styling**: Tailwind CSS, shadcn/ui
-- **State Management**: React Query, Context API
-- **Backend**: Firebase (Auth, Firestore)
-- **Maps**: MapLibre GL, React Map GL
-- **Drag & Drop**: dnd-kit
-- **Date Handling**: date-fns
+---
+
+## Deployment (Cloudflare Workers + D1)
+
+1. Authenticate Wrangler and create your D1 database:
+   ```bash
+   bunx wrangler login
+   cd apps/server && bunx wrangler d1 create next-stop
+   ```
+2. Update `account_id` and `database_id` in `apps/server/wrangler.jsonc`.
+3. Apply remote migrations and configure secrets:
+   ```bash
+   bun run migrations:remote
+   cd apps/server
+   bunx wrangler secret put BETTER_AUTH_SECRET
+   bunx wrangler secret put BETTER_AUTH_URL
+   # Optional for Google Login:
+   bunx wrangler secret put GOOGLE_CLIENT_ID
+   bunx wrangler secret put GOOGLE_CLIENT_SECRET
+   ```
+4. Build and deploy frontend + Worker together:
+   ```bash
+   bun run deploy
+   ```
+
+---
+
+## Tech Stack
+
+- **Frontend**: React 18, TypeScript, Vite, Tailwind CSS, Shadcn/ui, `@dnd-kit`, MapLibre GL, `cmdk`, `idb`, `jspdf`
+- **Backend**: Cloudflare Workers, Cloudflare D1 (raw SQL), Better Auth (`kysely-d1`)
+- **Runtime**: Bun workspaces
 
 ## License
 

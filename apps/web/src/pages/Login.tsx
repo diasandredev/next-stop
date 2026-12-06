@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Mail, Lock, ArrowRight, Plane } from 'lucide-react';
 import { SEO } from '@/components/SEO';
 import { LogoMark } from '@/components/Logo';
 
@@ -404,109 +404,175 @@ const Login = () => {
       <div className="gradient-orb orb-1" />
       <div className="gradient-orb orb-2" />
 
-      {/* Login Card */}
-      <div className="login-card">
-        {/* Logo / Branding */}
+      {/* Boarding Pass Login Card */}
+      <div className="boarding-pass">
+        {/* Top Stub: Brand & Route */}
+        <div className="pass-header">
+          <div className="pass-eyebrow">
+            <span>BOARDING PASS</span>
+            <span className="pass-dot" />
+            <span>CLASS: EXPLORER</span>
+          </div>
 
-        <div className="login-header">
-          <LogoMark className="login-logo" />
-          <h1 className="brand-name">Next Stop</h1>
+          <div className="pass-brand">
+            <LogoMark size={60} className="pass-logo" />
+            <div className="pass-brand-text">
+              <h1 className="brand-name">Next Stop</h1>
+              <p className="brand-tagline">Travel Planner</p>
+            </div>
+          </div>
+
+          <div className="pass-route">
+            <div className="route-point">
+              <span className="route-code">HME</span>
+              <span className="route-label">Departure</span>
+            </div>
+            <div className="route-line">
+              <span className="route-dash" />
+              <Plane className="route-plane" />
+              <span className="route-dash" />
+            </div>
+            <div className="route-point route-point-right">
+              <span className="route-code">WRLD</span>
+              <span className="route-label">Next Stop</span>
+            </div>
+          </div>
         </div>
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="login-form">
-          <div className="input-group">
-            <Label htmlFor="email" className="input-label">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="login-input"
-              placeholder="your@email.com"
-              required
-              disabled={isLoading}
-            />
-          </div>
+        {/* Perforated Tear Line with Side Notches */}
+        <div className="pass-perforation" aria-hidden="true">
+          <span className="pass-notch pass-notch-left" />
+          <div className="pass-tear-line" />
+          <span className="pass-notch pass-notch-right" />
+        </div>
 
-          <div className="input-group">
-            <Label htmlFor="password" className="input-label">Password</Label>
-            <Input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="login-input"
-              placeholder="••••••••"
-              required
-              disabled={isLoading}
-            />
-          </div>
+        {/* Main Auth Body */}
+        <div className="pass-body">
+          {/* Primary 1-Click Google Auth */}
+          {isGoogleEnabled && (
+            <>
+              <Button
+                variant="outline"
+                type="button"
+                className="google-button"
+                onClick={handleGoogleLogin}
+                disabled={isLoading}
+              >
+                <svg className="google-icon" viewBox="0 0 24 24">
+                  <path
+                    d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                    fill="#4285F4"
+                  />
+                  <path
+                    d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                    fill="#34A853"
+                  />
+                  <path
+                    d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                    fill="#FBBC05"
+                  />
+                  <path
+                    d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                    fill="#EA4335"
+                  />
+                </svg>
+                Continue with Google
+              </Button>
 
-          <Button
-            type="submit"
-            className="submit-button"
-            disabled={isLoading}
-          >
-            {isLoading ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : null}
-            {isSignUp ? 'Create Account' : 'Sign In'}
-          </Button>
+              <div className="divider">
+                <div className="divider-line" />
+                <span className="divider-text">or with email</span>
+                <div className="divider-line" />
+              </div>
+            </>
+          )}
 
-          <div className="toggle-mode">
-            <span className="toggle-text">
-              {isSignUp ? 'Already have an account? ' : "Don't have an account? "}
-            </span>
+          {/* Mode Segmented Toggle */}
+          <div className="mode-tabs" role="tablist">
             <button
               type="button"
-              onClick={() => setIsSignUp(!isSignUp)}
-              className="toggle-button"
+              role="tab"
+              aria-selected={!isSignUp}
+              onClick={() => setIsSignUp(false)}
               disabled={isLoading}
+              className={`mode-tab ${!isSignUp ? 'mode-tab-active' : ''}`}
             >
-              {isSignUp ? 'Sign In' : 'Create one'}
+              Sign In
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isSignUp}
+              onClick={() => setIsSignUp(true)}
+              disabled={isLoading}
+              className={`mode-tab ${isSignUp ? 'mode-tab-active' : ''}`}
+            >
+              Create Account
             </button>
           </div>
-        </form>
 
-        {/* Divider & Google Button (only when Google OAuth is configured on server) */}
-        {isGoogleEnabled && (
-          <>
-            <div className="divider">
-              <div className="divider-line" />
-              <span className="divider-text">or continue with</span>
-              <div className="divider-line" />
+          {/* Form */}
+          <form onSubmit={handleSubmit} className="login-form">
+            <div className="input-group">
+              <Label htmlFor="email" className="input-label">Email</Label>
+              <div className="input-wrap">
+                <Mail className="input-icon" />
+                <Input
+                  id="email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="login-input"
+                  placeholder="you@example.com"
+                  required
+                  disabled={isLoading}
+                />
+              </div>
+            </div>
+
+            <div className="input-group">
+              <Label htmlFor="password" className="input-label">Password</Label>
+              <div className="input-wrap">
+                <Lock className="input-icon" />
+                <Input
+                  id="password"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="login-input"
+                  placeholder={isSignUp ? 'At least 8 characters' : '••••••••'}
+                  required
+                  disabled={isLoading}
+                />
+              </div>
             </div>
 
             <Button
-              variant="outline"
-              type="button"
-              className="google-button"
-              onClick={handleGoogleLogin}
+              type="submit"
+              className="submit-button group"
               disabled={isLoading}
             >
-              <svg className="google-icon" viewBox="0 0 24 24">
-                <path
-                  d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                  fill="#4285F4"
-                />
-                <path
-                  d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                  fill="#34A853"
-                />
-                <path
-                  d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                  fill="#FBBC05"
-                />
-                <path
-                  d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                  fill="#EA4335"
-                />
-              </svg>
-              Continue with Google
+              {isLoading ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : null}
+              <span>{isSignUp ? 'Create Account' : 'Sign In'}</span>
+              {!isLoading && <ArrowRight className="submit-arrow" />}
             </Button>
-          </>
-        )}
+          </form>
+        </div>
+
+        {/* Subtle Ticket Barcode Footer */}
+        <div className="pass-footer" aria-hidden="true">
+          <div className="barcode">
+            <span style={{ width: 2 }} /><span style={{ width: 1 }} /><span style={{ width: 3 }} />
+            <span style={{ width: 1 }} /><span style={{ width: 2 }} /><span style={{ width: 1 }} />
+            <span style={{ width: 4 }} /><span style={{ width: 1 }} /><span style={{ width: 2 }} />
+            <span style={{ width: 3 }} /><span style={{ width: 1 }} /><span style={{ width: 2 }} />
+            <span style={{ width: 1 }} /><span style={{ width: 3 }} /><span style={{ width: 2 }} />
+            <span style={{ width: 1 }} /><span style={{ width: 2 }} /><span style={{ width: 3 }} />
+          </div>
+          <span className="pass-gate">GATE 01 · READY FOR BOARDING</span>
+        </div>
       </div>
 
       {/* CSS Styles */}
@@ -661,239 +727,207 @@ const Login = () => {
           left: -150px;
         }
 
-        /* Login card */
-        .login-card {
+        /* Boarding Pass Card */
+        .boarding-pass {
           width: 100%;
-          max-width: 420px;
-          background: rgba(15, 15, 20, 0.85);
-          backdrop-filter: blur(20px);
-          border: 1px solid rgba(255, 255, 255, 0.08);
-          border-radius: 24px;
-          padding: clamp(24px, 5vh, 40px);
+          max-width: 430px;
+          background: rgba(15, 16, 23, 0.92);
+          backdrop-filter: blur(24px);
+          border: 1px solid rgba(255, 255, 255, 0.09);
+          border-radius: 26px;
           position: relative;
           z-index: 10;
-          box-shadow: 
-            0 0 0 1px rgba(255, 255, 255, 0.05),
-            0 20px 50px -20px rgba(0, 0, 0, 0.5);
-          max-height: 95vh;
-          display: flex;
-          flex-direction: column;
-          justify-content: center;
+          overflow: hidden;
+          box-shadow:
+            0 1px 0 0 rgba(255, 255, 255, 0.06) inset,
+            0 30px 70px -20px rgba(0, 0, 0, 0.78);
+          animation: passEnter 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
         }
 
-        /* Header */
-        .login-header {
-          text-align: center;
-          margin-bottom: clamp(16px, 3vh, 32px);
+        @keyframes passEnter {
+          from {
+            opacity: 0;
+            transform: translateY(16px) scale(0.985);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+          }
+        }
+
+        /* Top Stub */
+        .pass-header {
+          padding: 24px 28px 20px;
+        }
+
+        .pass-eyebrow {
           display: flex;
-          flex-direction: column;
           align-items: center;
-          gap: clamp(8px, 1.5vh, 16px);
+          justify-content: space-between;
+          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+          font-size: 10px;
+          letter-spacing: 0.14em;
+          color: rgba(255, 255, 255, 0.42);
+          margin-bottom: 18px;
         }
 
-        .login-logo {
-          width: clamp(80px, 15vh, 140px);
-          height: clamp(80px, 15vh, 140px);
-          border-radius: 28px;
-          object-fit: cover;
-          animation: float 6s ease-in-out infinite;
+        .pass-dot {
+          width: 4px;
+          height: 4px;
+          border-radius: 999px;
+          background: #FFBA08;
+          opacity: 0.7;
         }
 
-        @keyframes float {
-          0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-8px); }
+        .pass-brand {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+          margin-bottom: 20px;
+        }
+
+        .pass-logo {
+          border-radius: 16px;
+          box-shadow: 0 10px 25px -10px rgba(0, 0, 0, 0.7);
+        }
+
+        .pass-brand-text {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
         }
 
         .brand-name {
           font-family: 'Pacifico', cursive;
-          font-size: clamp(32px, 5vh, 42px);
-          background: linear-gradient(135deg, #FFBA08 0%, #E85D04 50%, #DC2F02 100%);
+          font-size: 32px;
+          line-height: 1.4;
+          padding: 0 6px 4px 2px;
+          background: linear-gradient(135deg, #FFBA08 0%, #E85D04 55%, #DC2F02 100%);
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
           background-clip: text;
+          margin: -4px 0 -4px -2px;
+        }
+
+        .brand-tagline {
           margin: 0;
-          animation: fadeInUp 0.8s ease-out 0.3s both;
-        }
-
-        @keyframes fadeInUp {
-          from {
-            opacity: 0;
-            transform: translateY(10px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-
-        .logo-container {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 12px;
-          margin-bottom: 12px;
-        }
-
-        .logo-icon {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          width: 48px;
-          height: 48px;
-          background: linear-gradient(135deg, hsl(214 41% 32%) 0%, hsl(214 50% 25%) 100%);
-          border-radius: 14px;
-          color: white;
-          box-shadow: 0 8px 20px -8px rgba(48, 77, 115, 0.5);
-        }
-
-        .logo-text {
-          font-size: 32px;
-          font-weight: 700;
-          color: white;
-          letter-spacing: -0.5px;
-        }
-
-        .logo-highlight {
-          color: hsl(214 60% 55%);
-        }
-
-        .tagline {
-          color: rgba(255, 255, 255, 0.5);
-          font-size: 14px;
-          font-weight: 400;
-        }
-
-        /* Form */
-        .login-form {
-          display: flex;
-          flex-direction: column;
-          gap: clamp(12px, 2.5vh, 20px);
-        }
-
-        .input-group {
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-        }
-
-        .input-label {
           font-size: 13px;
-          font-weight: 500;
-          color: rgba(255, 255, 255, 0.7);
-          letter-spacing: 0.3px;
+          color: rgba(255, 255, 255, 0.52);
         }
 
-        .login-input {
-          height: 48px;
-          background: rgba(255, 255, 255, 0.05) !important;
-          border: 1px solid rgba(255, 255, 255, 0.1) !important;
-          border-radius: 12px !important;
-          color: white !important;
-          font-size: 15px;
-          padding: 0 16px;
-          transition: all 0.2s ease;
-        }
-
-        .login-input::placeholder {
-          color: rgba(255, 255, 255, 0.3);
-        }
-
-        .login-input:focus {
-          background: rgba(255, 255, 255, 0.08) !important;
-          border-color: #E85D04 !important;
-          box-shadow: 0 0 0 3px rgba(232, 93, 4, 0.2);
-          outline: none;
-        }
-
-        .submit-button {
-          height: 48px;
-          background: linear-gradient(135deg, #E85D04 0%, #DC2F02 100%) !important;
-          border: none;
-          border-radius: 12px;
-          color: white;
-          font-size: 15px;
-          font-weight: 600;
-          cursor: pointer;
-          transition: all 0.2s ease;
-          margin-top: 8px;
-        }
-
-        .submit-button:hover:not(:disabled) {
-          background: linear-gradient(135deg, #F97316 0%, #E85D04 100%) !important;
-          transform: translateY(-1px);
-          box-shadow: 0 8px 20px -8px rgba(232, 93, 4, 0.5);
-        }
-
-        .submit-button:disabled {
-          opacity: 0.6;
-          cursor: not-allowed;
-        }
-
-        .toggle-mode {
-          text-align: center;
-          font-size: 14px;
-        }
-
-        .toggle-text {
-          color: rgba(255, 255, 255, 0.5);
-        }
-
-        .toggle-button {
-          background: none;
-          border: none;
-          color: #FFBA08;
-          font-weight: 500;
-          cursor: pointer;
-          transition: color 0.2s ease;
-        }
-
-        .toggle-button:hover {
-          color: #E85D04;
-          text-decoration: underline;
-        }
-
-        /* Divider */
-        .divider {
+        .pass-route {
           display: flex;
           align-items: center;
-          gap: 16px;
-          margin: 24px 0;
-        }
-
-        .divider-line {
-          flex: 1;
-          height: 1px;
-          background: rgba(255, 255, 255, 0.1);
-        }
-
-        .divider-text {
-          color: rgba(255, 255, 255, 0.4);
-          font-size: 12px;
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-        }
-
-        /* Google button */
-        .google-button {
-          height: 48px;
-          width: 100%;
-          background: rgba(255, 255, 255, 0.05) !important;
-          border: 1px solid rgba(255, 255, 255, 0.1) !important;
+          gap: 12px;
+          padding: 10px 14px;
           border-radius: 12px;
-          color: white !important;
+          background: rgba(255, 255, 255, 0.03);
+          border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .route-point {
+          display: flex;
+          flex-direction: column;
+        }
+
+        .route-point-right {
+          align-items: flex-end;
+        }
+
+        .route-code {
+          font-family: 'Space Grotesk', sans-serif;
           font-size: 14px;
-          font-weight: 500;
+          font-weight: 700;
+          letter-spacing: 0.06em;
+          color: rgba(255, 255, 255, 0.9);
+          line-height: 1.1;
+        }
+
+        .route-label {
+          font-size: 10px;
+          color: rgba(255, 255, 255, 0.38);
+          text-transform: uppercase;
+          letter-spacing: 0.06em;
+        }
+
+        .route-line {
+          flex: 1;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+        }
+
+        .route-dash {
+          flex: 1;
+          border-top: 1px dashed rgba(255, 186, 8, 0.32);
+        }
+
+        .route-plane {
+          width: 14px;
+          height: 14px;
+          color: #FFBA08;
+          transform: rotate(45deg);
+        }
+
+        /* Perforation divider with side notches */
+        .pass-perforation {
+          position: relative;
+          height: 20px;
+          display: flex;
+          align-items: center;
+        }
+
+        .pass-tear-line {
+          width: 100%;
+          border-top: 1.5px dashed rgba(255, 255, 255, 0.12);
+          margin: 0 18px;
+        }
+
+        .pass-notch {
+          position: absolute;
+          width: 20px;
+          height: 20px;
+          border-radius: 50%;
+          background: #0b0e15;
+          border: 1px solid rgba(255, 255, 255, 0.09);
+        }
+
+        .pass-notch-left {
+          left: -11px;
+        }
+
+        .pass-notch-right {
+          right: -11px;
+        }
+
+        /* Auth Body */
+        .pass-body {
+          padding: 16px 28px 22px;
+        }
+
+        /* Google button (hero action) */
+        .google-button {
+          height: 46px;
+          width: 100%;
+          background: rgba(255, 255, 255, 0.95) !important;
+          border: 1px solid rgba(255, 255, 255, 0.95) !important;
+          border-radius: 12px;
+          color: #111318 !important;
+          font-size: 14px;
+          font-weight: 600;
           cursor: pointer;
           transition: all 0.2s ease;
           display: flex;
           align-items: center;
           justify-content: center;
           gap: 10px;
+          box-shadow: 0 8px 20px -12px rgba(255, 255, 255, 0.5);
         }
 
         .google-button:hover:not(:disabled) {
-          background: rgba(255, 255, 255, 0.1) !important;
-          border-color: rgba(255, 255, 255, 0.15) !important;
+          background: #ffffff !important;
+          transform: translateY(-1px);
+          box-shadow: 0 12px 26px -12px rgba(255, 255, 255, 0.65);
         }
 
         .google-button:disabled {
@@ -906,20 +940,208 @@ const Login = () => {
           height: 18px;
         }
 
+        /* Divider */
+        .divider {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          margin: 18px 0;
+        }
+
+        .divider-line {
+          flex: 1;
+          height: 1px;
+          background: rgba(255, 255, 255, 0.08);
+        }
+
+        .divider-text {
+          color: rgba(255, 255, 255, 0.36);
+          font-size: 11px;
+          text-transform: uppercase;
+          letter-spacing: 0.08em;
+        }
+
+        /* Segmented Mode Tabs */
+        .mode-tabs {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          padding: 4px;
+          background: rgba(255, 255, 255, 0.04);
+          border: 1px solid rgba(255, 255, 255, 0.07);
+          border-radius: 12px;
+          margin-bottom: 16px;
+        }
+
+        .mode-tab {
+          height: 34px;
+          border: none;
+          background: transparent;
+          border-radius: 8px;
+          color: rgba(255, 255, 255, 0.5);
+          font-size: 13px;
+          font-weight: 500;
+          cursor: pointer;
+          transition: all 0.2s ease;
+        }
+
+        .mode-tab:hover:not(:disabled) {
+          color: rgba(255, 255, 255, 0.85);
+        }
+
+        .mode-tab-active {
+          background: rgba(255, 255, 255, 0.1);
+          color: #ffffff;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+        }
+
+        /* Form */
+        .login-form {
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+        }
+
+        .input-group {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+
+        .input-label {
+          font-size: 12px;
+          font-weight: 500;
+          color: rgba(255, 255, 255, 0.62);
+          letter-spacing: 0.02em;
+        }
+
+        .input-wrap {
+          position: relative;
+          display: flex;
+          align-items: center;
+        }
+
+        .input-icon {
+          position: absolute;
+          left: 14px;
+          width: 15px;
+          height: 15px;
+          color: rgba(255, 255, 255, 0.34);
+          pointer-events: none;
+        }
+
+        .login-input {
+          height: 44px;
+          background: rgba(255, 255, 255, 0.04) !important;
+          border: 1px solid rgba(255, 255, 255, 0.1) !important;
+          border-radius: 11px !important;
+          color: white !important;
+          font-size: 14px;
+          padding: 0 14px 0 40px !important;
+          transition: all 0.2s ease;
+        }
+
+        .login-input::placeholder {
+          color: rgba(255, 255, 255, 0.28);
+        }
+
+        .login-input:focus {
+          background: rgba(255, 255, 255, 0.07) !important;
+          border-color: rgba(232, 93, 4, 0.85) !important;
+          box-shadow: 0 0 0 3px rgba(232, 93, 4, 0.18);
+          outline: none;
+        }
+
+        .submit-button {
+          height: 46px;
+          background: linear-gradient(135deg, #F97316 0%, #E85D04 55%, #DC2F02 100%) !important;
+          border: none;
+          border-radius: 12px;
+          color: white;
+          font-size: 14px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          margin-top: 4px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          box-shadow: 0 10px 24px -10px rgba(232, 93, 4, 0.65);
+        }
+
+        .submit-button:hover:not(:disabled) {
+          transform: translateY(-1px);
+          box-shadow: 0 14px 28px -10px rgba(232, 93, 4, 0.8);
+        }
+
+        .submit-arrow {
+          width: 15px;
+          height: 15px;
+          transition: transform 0.2s ease;
+        }
+
+        .submit-button:hover .submit-arrow {
+          transform: translateX(3px);
+        }
+
+        .submit-button:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
+        }
+
+        /* Bottom Ticket Footer */
+        .pass-footer {
+          padding: 12px 28px 16px;
+          border-top: 1px solid rgba(255, 255, 255, 0.05);
+          background: rgba(0, 0, 0, 0.22);
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+        }
+
+        .barcode {
+          display: flex;
+          align-items: center;
+          gap: 2px;
+          height: 16px;
+          opacity: 0.26;
+        }
+
+        .barcode span {
+          display: block;
+          height: 100%;
+          background: #ffffff;
+          border-radius: 1px;
+        }
+
+        .pass-gate {
+          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+          font-size: 9.5px;
+          letter-spacing: 0.12em;
+          color: rgba(255, 255, 255, 0.3);
+        }
+
         /* Responsive */
         @media (max-width: 480px) {
-          .login-card {
-            padding: 28px 24px;
-            border-radius: 20px;
+          .boarding-pass {
+            border-radius: 22px;
           }
 
-          .logo-text {
-            font-size: 26px;
+          .pass-header {
+            padding: 20px 20px 16px;
           }
 
-          .logo-icon {
-            width: 42px;
-            height: 42px;
+          .pass-body {
+            padding: 14px 20px 18px;
+          }
+
+          .pass-footer {
+            padding: 10px 20px 14px;
+          }
+
+          .brand-name {
+            font-size: 28px;
           }
         }
       `}</style>
